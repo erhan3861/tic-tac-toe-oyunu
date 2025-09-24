@@ -1,1 +1,476 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Modern Tic Tac Toe Oyunu</title>
+<style>
+:root {
+  --bg:#0b0f26;
+  --panel:#141a3f;
+  --panel2:#192159;
+  --ink:#eef0ff;
+  --muted:#a9add6;
+  --accent:#6c5dd3;
+  --gold:#ffde59;
+  --good:#2ecc71;
+  --bad:#D02E2B; /* Original win color */
+}
+* { box-sizing:border-box }
+html, body {
+  height:100%;
+  margin:0;
+  font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, "Helvetica Neue", Arial, sans-serif;
+  background:radial-gradient(1200px 800px at 10% -10%, rgba(108,93,211,.18), transparent 30%), var(--bg);
+  color:var(--ink);
+}
+.wrap {
+  width: 95%;
+  max-width:900px;
+  margin:24px auto;
+  padding:12px;
+}
+.main-board {
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  gap: 20px;
+  align-items: start;
+}
+.card {
+  background:linear-gradient(180deg, var(--panel), var(--panel2));
+  border:1px solid rgba(255,255,255,.07);
+  border-radius:16px;
+  box-shadow:0 12px 32px rgba(0,0,0,.35);
+  padding: 20px;
+}
+.info-card h1 {
+    font-size: 24px;
+    margin-top: 5px;
+}
+.info-card p {
+  color: var(--muted);
+  line-height: 1.6;
+  font-size: 15px;
+  margin-bottom: 24px;
+}
+.info-card .controls {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+}
+label {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 500;
+}
+select {
+  background:#0e1333;
+  border:1px solid rgba(255,255,255,.12);
+  color:#fff;
+  border-radius:10px;
+  padding:10px;
+  font-weight: 700;
+  width: 100%;
+}
+#ttt {
+  display: block;
+  margin: auto;
+  width: 100%;
+  max-width: 400px;
+}
+.grid {
+  stroke: var(--muted);
+  stroke-linecap: round;
+  stroke-width: 2%;
+}
+.square {
+  cursor: pointer;
+  fill: #fff;
+  stroke: none;
+  opacity: 0.01;
+}
+.o, .x {
+  fill: none;
+  stroke-linecap: round;
+  stroke-width: 2.5%;
+}
+.human {
+  stroke: var(--gold);
+}
+.cpu {
+  stroke: var(--accent);
+}
+#win {
+  display: none;
+  opacity: 0.9;
+  stroke: var(--bad);
+  stroke-linecap: round;
+  stroke-width: 5%;
+}
+/* Modal Styles */
+.modal {
+  position:fixed;
+  inset:0;
+  display:none;
+  align-items:center;
+  justify-content:center;
+  background:rgba(5,6,16,.65);
+  backdrop-filter:blur(5px);
+  z-index: 1000;
+}
+.modal.active { display:flex }
+.modal .inner {
+  background:linear-gradient(180deg, var(--panel), var(--panel2));
+  border:1px solid rgba(255,255,255,.10);
+  padding:28px;
+  border-radius:16px;
+  max-width:520px;
+  text-align:center;
+  box-shadow:0 16px 40px rgba(0,0,0,.4);
+}
+.modal h2 { margin-top: 0; font-size: 24px; }
+.pass {
+  font-size:24px;
+  font-weight:900;
+  color:var(--gold);
+  letter-spacing:1px;
+  text-shadow:0 0 10px rgba(255,222,89,.9), 0 0 18px rgba(108,93,211,.6);
+  word-break: break-all;
+}
+.copyline {
+  display:flex;
+  gap:12px;
+  align-items:center;
+  justify-content:center;
+  margin:16px 0;
+  background: rgba(0,0,0,0.2);
+  padding: 12px;
+  border-radius: 12px;
+}
+.btn {
+  background:linear-gradient(180deg, #273074, #1a1f55);
+  border:1px solid rgba(255,255,255,.10);
+  color:#fff; padding:10px 14px;
+  border-radius:12px;
+  cursor:pointer;
+  font-weight:700;
+}
+.btn.good { background:linear-gradient(180deg,#2f9b63,#177845) }
+/* Responsive Design */
+@media (max-width: 768px) {
+  .main-board {
+    grid-template-columns: 1fr;
+  }
+}
+</style>
+</head>
+<body>
 
+<div class="wrap">
+    <div class="main-board">
+        <div class="card info-card">
+            <h1>Tic-Tac-Toe Oyunu</h1>
+            <p>
+                Klasik XOX oyunu. Amacınız, rakibinizden önce kendi sembolünüzden (X veya O) üç tanesini yatay, dikey veya çapraz bir çizgide bir araya getirmektir.
+            </p>
+            <div class="controls">
+                <label for="difficulty">Zorluk Seviyesi:</label>
+                <select id="difficulty">
+                    <option value=1>Normal</option>
+                    <option value=2>Zor (Yenilmez)</option>
+                </select>
+            </div>
+        </div>
+        
+        <div class="card">
+            <svg id="ttt" viewBox="0 0 100 100">
+                <defs>
+                    <g id="generic-x-cpu" class="x cpu">
+                        <line x1="7" y1="7" x2="26.4" y2="26.4" />
+                        <line x1="7" y1="26.4" x2="26.4" y2="7" />
+                    </g>
+                    <circle id="generic-o-cpu" class="o cpu" cx="16.7" cy="16.7" r="10" />
+                    <g id="generic-x-human" class="x human">
+                        <line x1="7" y1="7" x2="26.4" y2="26.4" />
+                        <line x1="7" y1="26.4" x2="26.4" y2="7" />
+                    </g>
+                    <circle id="generic-o-human" class="o human" cx="16.7" cy="16.7" r="10" />
+                    <rect id="generic-square" class="square" height="33.3" width="33.3" />
+                </defs>
+
+                <svg x="0" y="0" id="svg0" width="33.3" height="33.3"></svg>
+                <svg x="33.3" y="0" id="svg1" width="33.3" height="33.3"></svg>
+                <svg x="66.7" y="0" id="svg2" width="33.3" height="33.3"></svg>
+                <svg x="0" y="33.3" id="svg3" width="33.3" height="33.3"></svg>
+                <svg x="33.3" y="33.3" id="svg4" width="33.3" height="33.3"></svg>
+                <svg x="66.7" y="33.3" id="svg5" width="33.3" height="33.3"></svg>
+                <svg x="0" y="66.7" id="svg6" width="33.3" height="33.3"></svg>
+                <svg x="33.3" y="66.7" id="svg7" width="33.3" height="33.3"></svg>
+                <svg x="66.7" y="66.7" id="svg8" width="33.3" height="33.3"></svg>
+
+                <line x1="33.3" y1="2" x2="33.3" y2="98" class="grid" />
+                <line x1="66.7" y1="2" x2="66.7" y2="98" class="grid" />
+                <line x1="2" y1="33.3" x2="98" y2="33.3" class="grid" />
+                <line x1="2" y1="66.7" x2="98" y2="66.7" class="grid" />
+                <line id="win" />
+            </svg>
+        </div>
+    </div>
+</div>
+
+<div id="modal" class="modal" role="dialog" aria-modal="true">
+  <div class="inner">
+    <h2 id="modal-status">Oyun Bitti!</h2>
+    <p>Bu bölümün şifresi aşağıdadır:</p>
+    <div class="copyline">
+      <span class="pass" id="pwd">—</span>
+      <button class="btn" id="copy">📋 Kopyala</button>
+    </div>
+    <button class="btn good" id="ok">Tekrar Oyna</button>
+  </div>
+</div>
+
+<audio id="ding" src="https://neil.fraser.name/common/ding.mp3"></audio>
+<audio id="fail" src="https://neil.fraser.name/beaver/maze/fail.mp3"></audio>
+
+<script>
+'use strict';
+
+// --- GAME LOGIC ---
+var X_VALUE = -1;
+var EMPTY = 0;
+var O_VALUE = 1;
+var TIE = 2;
+var board = [];
+var turn;
+var cpuFirst = true;
+var enabled;
+var DIFFICULTY;
+var SVG_NS = 'http://www.w3.org/2000/svg';
+var XLINK_NS = 'http://www.w3.org/1999/xlink';
+
+// --- DOM ELEMENTS ---
+const modal = document.getElementById('modal');
+const modalStatus = document.getElementById('modal-status');
+const pwdEl = document.getElementById('pwd');
+const copyBtn = document.getElementById('copy');
+const okBtn = document.getElementById('ok');
+const FIXED_PASSWORD = 'XOX-MASTER-AI-2025-KOD';
+
+function squareClick(e) {
+  if (!enabled) return;
+  var svg = e.target.parentNode;
+  var i = Number(svg.id.substring(3));
+  humanPlay(i);
+}
+
+function humanPlay(i) {
+  draw(i);
+  drawScore();
+  if (boardState(board) === EMPTY) {
+    enabled = false;
+    setTimeout(computerPlay, 500);
+  }
+}
+
+function randomElement(list) {
+  return list[Math.floor(Math.random() * list.length)];
+}
+
+function computerPlay() {
+  var result;
+  if (DIFFICULTY === 2) {
+    result = dream(turn, board)[0];
+  } else {
+    result = lookAhead();
+  }
+  draw(result);
+  enabled = true;
+  drawScore();
+}
+
+function draw(i) {
+  var oldUse = document.querySelector('#svg' + i + '>use');
+  var newUse = document.createElementNS(SVG_NS, 'use');
+  newUse.setAttributeNS(XLINK_NS, 'href', '#generic-' + (turn == X_VALUE ? 'x' : 'o') + '-' + ((cpuFirst ? turn === X_VALUE : turn === O_VALUE) ? 'cpu' : 'human'));
+  oldUse.parentNode.replaceChild(newUse, oldUse);
+  board[i] = turn;
+  turn = invert(turn);
+}
+
+function dream(x_o, board) {
+  var state = boardState(board);
+  if (state !== EMPTY) return [-1, state];
+  var wins = [];
+  var ties = [];
+  var losses = [];
+  for (var i = 0; i < 9; i++) {
+    if (board[i] === EMPTY) {
+      var dreamBoard = board.slice();
+      dreamBoard[i] = x_o;
+      var result = dream(invert(x_o), dreamBoard)[1];
+      if (result === x_o) wins.push(i);
+      else if (result === TIE) ties.push(i);
+      else losses.push(i);
+    }
+  }
+  if (wins.length > 0) return [randomElement(wins), x_o];
+  if (ties.length > 0) return [randomElement(ties), TIE];
+  return [randomElement(losses), invert(x_o)];
+}
+
+function lookAhead() {
+  var wins = [];
+  var blocks = [];
+  var empty = [];
+  var nextTurn = invert(turn);
+  for (var i = 0; i < 9; i++) {
+    if (board[i] === EMPTY) {
+      empty.push(i);
+      var dreamBoard = board.slice();
+      dreamBoard[i] = turn;
+      var state = boardState(dreamBoard);
+      if (state === turn) wins.push(i);
+      if (DIFFICULTY === 1) {
+        dreamBoard = board.slice();
+        dreamBoard[i] = nextTurn;
+        state = boardState(dreamBoard);
+        if (state === nextTurn) blocks.push(i);
+      }
+    }
+  }
+  if (wins.length > 0) return randomElement(wins);
+  if (blocks.length > 0) return randomElement(blocks);
+  return randomElement(empty);
+}
+
+function invert(x_o) {
+  return x_o == X_VALUE ? O_VALUE : X_VALUE;
+}
+
+function boardState(board) {
+  for (var i = 0; i < 3; i++) {
+    if (board[i] !== EMPTY && board[i] === board[i + 3] && board[i] === board[i + 6]) return board[i];
+  }
+  for (var i = 0; i < 9; i += 3) {
+    if (board[i] !== EMPTY && board[i] === board[i + 1] && board[i] === board[i + 2]) return board[i];
+  }
+  if (board[4] !== EMPTY && ((board[0] === board[4] && board[4] === board[8]) || (board[2] === board[4] && board[4] === board[6]))) {
+    return board[4];
+  }
+  if (board.indexOf(EMPTY) !== -1) return EMPTY;
+  return TIE;
+}
+
+function drawScore() {
+  var state = boardState(board);
+  var text = '';
+  if (state === (cpuFirst ? X_VALUE : O_VALUE)) {
+    text = 'Bilgisayar Kazandı!';
+    document.getElementById('fail').play();
+  } else if (state === (cpuFirst ? O_VALUE : X_VALUE)) {
+    text = '🎉 Kazandınız!';
+    document.getElementById('ding').play();
+  } else if (state === TIE) {
+    text = 'Berabere Bitti!';
+  }
+  
+  if (text) {
+    modalStatus.textContent = text;
+    pwdEl.textContent = FIXED_PASSWORD;
+    modal.classList.add('active');
+    enabled = false;
+  }
+
+  if (state === X_VALUE || state === O_VALUE) {
+    var x1, y1, x2, y2;
+    for (var i = 0; i < 3; i++) {
+      if (board[i] !== EMPTY && board[i] === board[i + 3] && board[i] === board[i + 6]) {
+        x1 = [16.7, 50, 83.3][i]; y1 = 5; x2 = x1; y2 = 95;
+      }
+    }
+    for (var i = 0; i < 9; i += 3) {
+      if (board[i] !== EMPTY && board[i] === board[i + 1] && board[i] === board[i + 2]) {
+        x1 = 5; y1 = [16.7, 50, 83.3][Math.floor(i / 3)]; x2 = 95; y2 = y1;
+      }
+    }
+    if (board[0] !== EMPTY && board[0] === board[4] && board[4] === board[8]) {
+      x1 = 5; y1 = 5; x2 = 95; y2 = 95;
+    } else if (board[2] !== EMPTY && board[2] === board[4] && board[4] === board[6]) {
+      x1 = 5; y1 = 95; x2 = 95; y2 = 5;
+    }
+    var line = document.getElementById('win');
+    line.setAttribute('x1', x1); line.setAttribute('y1', y1);
+    line.setAttribute('x2', x2); line.setAttribute('y2', y2);
+    line.style.display = 'block';
+  }
+}
+
+function reset() {
+  var junkList = document.querySelectorAll('#ttt>svg>use');
+  for (var i = 0, junk; (junk = junkList[i]); i++) junk.parentNode.removeChild(junk);
+  for (var i = 0; i < 9; i++) {
+    var svg = document.getElementById('svg' + i);
+    var use = document.createElementNS(SVG_NS, 'use');
+    use.setAttributeNS(XLINK_NS, 'href', '#generic-square');
+    svg.appendChild(use);
+    use.addEventListener('click', squareClick);
+  }
+  document.getElementById('win').style.display = 'none';
+  board = [EMPTY, EMPTY, EMPTY, EMPTY, EMPTY, EMPTY, EMPTY, EMPTY, EMPTY];
+  cpuFirst = !cpuFirst;
+  turn = X_VALUE;
+  if (cpuFirst) {
+    draw(Math.floor(Math.random() * 9));
+  }
+  enabled = true;
+}
+
+function init() {
+  DIFFICULTY = Number(document.getElementById('difficulty').value);
+  document.getElementById('difficulty').addEventListener('change', () => {
+      DIFFICULTY = Number(document.getElementById('difficulty').value);
+      reset();
+  });
+  okBtn.addEventListener('click', () => {
+    modal.classList.remove('active');
+    reset();
+  });
+  modal.addEventListener('click', e => {
+    if (e.target === modal) {
+      modal.classList.remove('active');
+      reset();
+    }
+  });
+  copyBtn.addEventListener('click', handleCopy);
+  reset();
+}
+window.addEventListener('load', init);
+
+async function copyToClipboard(text) {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text); return true;
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed'; ta.style.top = '-9999px';
+      document.body.appendChild(ta); ta.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta); return ok;
+    }
+  } catch (e) { console.warn('Clipboard failed:', e); return false; }
+}
+
+async function handleCopy() {
+    const textToCopy = (pwdEl.textContent || '').trim();
+    if (!textToCopy || textToCopy === '—') return;
+    const ok = await copyToClipboard(textToCopy);
+    copyBtn.textContent = ok ? '✅ Kopyalandı' : '❌ Hata';
+    setTimeout(() => copyBtn.textContent = '📋 Kopyala', 1500);
+}
+
+</script>
+</body>
+                  </html>

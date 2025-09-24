@@ -222,10 +222,12 @@ select {
 <div id="modal" class="modal" role="dialog" aria-modal="true">
   <div class="inner">
     <h2 id="modal-status">Oyun Bitti!</h2>
-    <p>Bu bölümün şifresi aşağıdadır:</p>
-    <div class="copyline">
-      <span class="pass" id="pwd">—</span>
-      <button class="btn" id="copy">📋 Kopyala</button>
+    <div id="password-section">
+        <p>Bu bölümün şifresi aşağıdadır:</p>
+        <div class="copyline">
+          <span class="pass" id="pwd">—</span>
+          <button class="btn" id="copy">📋 Kopyala</button>
+        </div>
     </div>
     <button class="btn good" id="ok">Tekrar Oyna</button>
   </div>
@@ -256,6 +258,7 @@ const modalStatus = document.getElementById('modal-status');
 const pwdEl = document.getElementById('pwd');
 const copyBtn = document.getElementById('copy');
 const okBtn = document.getElementById('ok');
+const passwordSection = document.getElementById('password-section');
 const FIXED_PASSWORD = 'XOX-MASTER-AI-2025-KOD';
 
 function squareClick(e) {
@@ -366,10 +369,12 @@ function boardState(board) {
 function drawScore() {
   var state = boardState(board);
   var text = '';
+  var playerWon = state === (cpuFirst ? O_VALUE : X_VALUE);
+
   if (state === (cpuFirst ? X_VALUE : O_VALUE)) {
     text = 'Bilgisayar Kazandı!';
     document.getElementById('fail').play();
-  } else if (state === (cpuFirst ? O_VALUE : X_VALUE)) {
+  } else if (playerWon) {
     text = '🎉 Kazandınız!';
     document.getElementById('ding').play();
   } else if (state === TIE) {
@@ -378,7 +383,15 @@ function drawScore() {
   
   if (text) {
     modalStatus.textContent = text;
-    pwdEl.textContent = FIXED_PASSWORD;
+    // --- ŞİFRE GÖSTERME MANTIĞI ---
+    if (playerWon) {
+      // Oyuncu kazandıysa şifreyi göster.
+      passwordSection.style.display = 'block';
+      pwdEl.textContent = FIXED_PASSWORD;
+    } else {
+      // Berabere veya bilgisayar kazandıysa şifreyi gizle.
+      passwordSection.style.display = 'none';
+    }
     modal.classList.add('active');
     enabled = false;
   }
@@ -473,4 +486,5 @@ async function handleCopy() {
 
 </script>
 </body>
-                  </html>
+  </html>
+  
